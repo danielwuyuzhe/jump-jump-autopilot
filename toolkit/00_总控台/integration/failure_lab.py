@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(os.environ.get("JUMP_APP_HOME") or Path(__file__).resolve().parents[2]).resolve()
 FAILURES = ROOT / "90_数据与产物" / "failures"
 
 _CAUSE_HINTS = {

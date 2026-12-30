@@ -9,7 +9,9 @@ import argparse
 import ctypes
 import json
 import math
+import os
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -17,7 +19,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[2]
+# 桌面版可通过 JUMP_APP_HOME 指定可写的用户数据目录；源码/工具包运行保持原布局。
+ROOT = Path(os.environ.get("JUMP_APP_HOME") or Path(__file__).resolve().parents[2]).resolve()
 for extra in (ROOT / "00_总控台" / "contracts", ROOT / "00_总控台" / "integration",
               ROOT / "02_决策控制", ROOT / "03_安全护栏"):
     if str(extra) not in sys.path:
@@ -152,10 +155,13 @@ def save_combo_state(score: int, center_streak: int, run_id: str) -> None:
     tmp.replace(COMBO_STATE_PATH)
 
 
+_STOP_EVENT = threading.Event()
+
+
 def esc_pressed() -> bool:
-    """非阻塞读取 Esc 物理按键状态（GetAsyncKeyState 高位）。"""
+    """读取 Esc 物理键，或桌面界面点击“紧急停止”后设置的停止事件。"""
     state = ctypes.windll.user32.GetAsyncKeyState(0x1B)
-    return bool(int(state) & 0x8000)
+    return bool(int(state) & 0x8000) or _STOP_EVENT.is_set()
 
 
 def virtual_screen_bounds():

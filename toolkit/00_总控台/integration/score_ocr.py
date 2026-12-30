@@ -1,6 +1,7 @@
 """本地得分数字 OCR：只读取窗口截图左上角游戏分数，使用项目自建的 0-9 模板。"""
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -8,7 +9,7 @@ import cv2
 import numpy as np
 
 _HERE = Path(__file__).resolve().parent
-_ROOT = _HERE.parents[1]
+_ROOT = Path(os.environ.get("JUMP_APP_HOME") or _HERE.parents[1]).resolve()
 _TEMPLATE_PATH = _ROOT / "90_数据与产物" / "digit_ocr" / "templates.npz"
 _TEMPLATES: Optional[dict[str, list[np.ndarray]]] = None
 _CACHE: dict[str, int] = {}
@@ -44,6 +45,11 @@ def _feat(g: np.ndarray) -> np.ndarray:
 
 def read_score(frame_bgr: np.ndarray) -> Optional[int]:
     """读取画面左上角得分；看不到数字或字形不匹配时返回 None，绝不猜数。"""
+    # 游戏窗口在不同电脑上可能被缩放到不同像素尺寸；统一映射到模板标定尺寸。
+    h, w = frame_bgr.shape[:2]
+    if (w, h) != (662, 1245):
+        interp = cv2.INTER_AREA if (w > 662 or h > 1245) else cv2.INTER_CUBIC
+        frame_bgr = cv2.resize(frame_bgr, (662, 1245), interpolation=interp)
     glyphs = _extract_glyphs(frame_bgr)
     if not glyphs:
         return None

@@ -20,8 +20,12 @@ if win is None:
     raise SystemExit(3)
 d = capture.describe_window(win.hwnd)
 print("窗口:", d)
-if d.client_size != (662, 1245):
-    print("警告: 已验证客户区为 (662,1245)，当前尺寸不同；请勿直接实跳，先验证视觉与 OCR。")
+cw, ch = d.client_size
+ratio = cw / max(ch, 1)
+if not (280 <= cw <= 1200 and 500 <= ch <= 2000 and abs(ratio / (662.0 / 1245.0) - 1.0) <= 0.08):
+    print(f"警告: 当前客户区 {d.client_size} 不符合竖屏游戏窗口比例，请调整窗口后再试。")
+elif (cw, ch) != (662, 1245):
+    print(f"提示: 当前客户区 {d.client_size}，会自动映射到标准 662×1245 后识别与预测。")
 frame = capture.capture_window(d)
 res = vision.analyze_frame(frame)
 print("视觉只读分析: phase=%s confidence=%.2f piece=%s target=%s reasons=%s" % (res.phase.value, res.phase_confidence, res.piece, res.target, res.reasons))

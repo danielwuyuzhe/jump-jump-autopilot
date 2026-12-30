@@ -26,6 +26,20 @@ from jump_contracts import (  # noqa: E402
     TargetDetection,
 )
 
+# 全流程统一参考坐标系：无论如何缩放游戏窗口，视觉、U-BAC 按压模型和顶面偏移
+# 都在这个坐标系中计算；鼠标点击坐标仍由真实窗口几何得到。
+REFERENCE_SIZE = (662, 1245)
+
+
+def normalize_frame(frame_bgr: np.ndarray) -> np.ndarray:
+    """把窗口截图映射到标准 662×1245 坐标系；已是标准尺寸则原样返回。"""
+    h, w = frame_bgr.shape[:2]
+    if (w, h) == REFERENCE_SIZE:
+        return frame_bgr
+    shrinking = w > REFERENCE_SIZE[0] or h > REFERENCE_SIZE[1]
+    interp = cv2.INTER_AREA if shrinking else cv2.INTER_CUBIC
+    return cv2.resize(frame_bgr, REFERENCE_SIZE, interpolation=interp)
+
 
 def _piece_mask(frame_bgr: np.ndarray) -> np.ndarray:
     hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
@@ -448,6 +462,7 @@ def locate_support_block(frame_bgr: np.ndarray, piece: PieceDetection | None) ->
     """定位棋子当前站立的方块顶面中心，用于计算落点相对方块中心的偏差。"""
     if piece is None:
         return None
+    frame_bgr = normalize_frame(frame_bgr)
     H, W = frame_bgr.shape[:2]
     top = max(80, H // 15)
     pb = piece.base
@@ -488,6 +503,8 @@ def locate_support_block(frame_bgr: np.ndarray, piece: PieceDetection | None) ->
 
 def analyze_frame(frame_bgr: np.ndarray, timestamp: float | None = None, prev_phase: GamePhase | None = None) -> PerceptionResult:
     ts = time.time() if timestamp is None else timestamp
+    raw_shape = (frame_bgr.shape[0], frame_bgr.shape[1])
+    frame_bgr = normalize_frame(frame_bgr)
     piece = locate_piece(frame_bgr)
     target = locate_target(frame_bgr, piece) if piece is not None else None
     reasons = []
@@ -524,13 +541,13 @@ def analyze_frame(frame_bgr: np.ndarray, timestamp: float | None = None, prev_ph
         reasons.append("piece_not_found")
     else:
         reasons.append("target_not_found")
-    return PerceptionResult(phase=phase, timestamp=ts, frame_shape=(frame_bgr.shape[0], frame_bgr.shape[1]),
+    return PerceptionResult(phase=phase, timestamp=ts, frame_shape=raw_shape,
                             piece=piece, target=target, phase_confidence=phase_conf, reasons=reasons,
                             debug={"quick_vision": True})
 
 
 def annotate(frame_bgr: np.ndarray, result: PerceptionResult) -> np.ndarray:
-    out = frame_bgr.copy()
+    out = normalize_frame(frame_bgr).copy()
     if result.piece is not None:
         p = result.piece.base
         cv2.circle(out, (int(round(p.x)), int(round(p.y))), 6, (0, 0, 255), -1)

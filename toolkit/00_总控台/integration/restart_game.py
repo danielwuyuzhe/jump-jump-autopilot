@@ -64,14 +64,18 @@ def main() -> int:
     if res.phase not in (vision.GamePhase.MENU, vision.GamePhase.GAME_OVER, vision.GamePhase.POPUP):
         print("当前不是结算/菜单页，不点击重玩")
         return 4
-    icon = find_restart_icon(frame)
+    # 图标检测在标准参考坐标系中完成，再按实际窗口尺寸换算为真实点击坐标。
+    icon = find_restart_icon(vision.normalize_frame(frame))
     if icon is None:
         print("未找到安全的绿色重玩图标")
         return 5
-    area, cx, cy, white_frac = icon
+    area, cx_ref, cy_ref, white_frac = icon
+    actual_w, actual_h = win.client_size
+    cx = cx_ref * actual_w / vision.REFERENCE_SIZE[0]
+    cy = cy_ref * actual_h / vision.REFERENCE_SIZE[1]
     abs_x = int(round(win.client_origin[0] + cx))
     abs_y = int(round(win.client_origin[1] + cy))
-    print(f"restart icon rel=({cx:.1f},{cy:.1f}) abs=({abs_x},{abs_y}) area={area} white_frac={white_frac:.2f}")
+    print(f"restart icon ref=({cx_ref:.1f},{cy_ref:.1f}) actual_rel=({cx:.1f},{cy:.1f}) abs=({abs_x},{abs_y}) area={area} white_frac={white_frac:.2f}")
     import pyautogui
     pyautogui.PAUSE = 0.0
     pyautogui.click(x=abs_x, y=abs_y)

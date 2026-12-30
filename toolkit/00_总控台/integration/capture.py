@@ -147,6 +147,9 @@ def find_game_window(keyword: str = "跳一跳", min_size: tuple[int, int] = (20
     for info in list_windows():
         if keyword not in info.title:
             continue
+        # 桌面版窗口标题为“跳一跳自动助手”，包含游戏名关键字；不能把它自己当成游戏窗口。
+        if "自动助手" in info.title or "Autopilot" in info.title:
+            continue
         if info.is_minimized:
             continue
         w, h = info.client_size
