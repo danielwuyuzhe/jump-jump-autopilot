@@ -183,7 +183,10 @@ def _locate_target_by_dot(frame_bgr: np.ndarray, piece: PieceDetection) -> Targe
         fill = area / max(w * h, 1)
         # 真正的中心白点是实心的椭圆标记（实测填充率 >=0.74）；杯身字样/反光只是
         # 细长或带缺口的亮斑（3389 分终局误点的填充率仅 0.56），不能因为面积更大就被选中。
-        if not (0.75 <= aspect <= 3.2 and fill >= 0.70):
+        # 游戏画在顶面中心的白色标记始终是横向椭圆（实测宽高比约 1.65~1.9）；
+        # 方块侧面的圆形/眼睛印花中心可能近白且填充率够高，但宽高比偏小
+        # （2026-12-30 主屏 552×1040 实测：白色方块侧面印花中心宽高比仅 0.78）。
+        if not (1.25 <= aspect <= 2.4 and fill >= 0.70):
             continue
         cx, cy = float(cents[i][0]), float(cents[i][1])
         dist = float(np.hypot(cx - pb.x, cy - pb.y))
