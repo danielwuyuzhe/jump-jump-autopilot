@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.idea/
+.vscode/
+*.tmp
+*.bak
+.DS_Store
+
+# Local run data: never commit real screenshots, logs, calibration samples or local models
+toolkit/90_数据与产物/screenshots/
+toolkit/90_数据与产物/failures/
+toolkit/90_数据与产物/logs/
+toolkit/90_数据与产物/annotated/
+toolkit/90_数据与产物/replay/
+toolkit/90_数据与产物/calibration/combo_state.json
+toolkit/90_数据与产物/calibration/samples.jsonl

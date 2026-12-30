@@ -1,0 +1,19 @@
+{
+  "posterior_mean": [
+    32.97620570370441,
+    2.1360791731053492
+  ],
+  "posterior_covariance": [
+    [
+      0.6499288290170496,
+      -0.00214906722856895
+    ],
+    [
+      -0.00214906722856895,
+      7.710152737932701e-06
+    ]
+  ],
+  "sample_count": 1257,
+  "updated_at": 1798545876.58469,
+  "note": "U-BAC posterior for press_ms = w0 + w1 * actual_displacement_px"
+}
